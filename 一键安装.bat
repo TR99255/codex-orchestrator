@@ -7,13 +7,13 @@ set "TARGET_ROOT=%USERPROFILE%\.gemini\config\plugins"
 set "TARGET_DIR=%TARGET_ROOT%\codex-orchestrator"
 
 echo ==================================================
-echo   Codex 双引擎协同插件 (v1.1.0) 一键安装
+echo   Codex 双引擎协同插件 (v1.1.5) 一键安装
 echo ==================================================
 echo.
 
 if not exist "%SRC_DIR%\plugin.json" (
     echo [错误] 未找到插件目录：%SRC_DIR%
-    echo 请先完整解压压缩包后再运行本脚本。
+    echo 请先完整下载或解压本仓库后再运行本脚本。
     pause
     exit /b 1
 )
@@ -38,8 +38,8 @@ echo [成功] 插件已安装至：
 echo   %TARGET_DIR%
 echo.
 echo 下一步：
-echo   1. 请重启 Antigravity（或在 Plugins Manager 中刷新并启用「Codex 双引擎协同」）
-echo   2. 确保本机已安装并登录 Codex CLI（命令行输入 codex --version 可正常返回）
-echo   3. 在右侧边栏打开「Codex 双引擎协同」面板，一键开启即可使用！
+echo   1. 重启 Antigravity（或在插件管理中禁用再启用 Codex 双引擎协同）
+echo   2. 新开一个对话以加载最新轻调度省额度规则
+echo   3. 打开侧边栏「Codex 双引擎协同」面板开启开关即可使用
 echo.
 pause
