@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Codex 双引擎协同</title>
+  <script src="/preload.js"></script>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -36,9 +37,10 @@
     <!-- 协作策略 -->
     <section class="card" id="strategyCard">
       <div class="section-header">
-        <span class="section-title">协作资源分配策略</span>
+        <span class="section-title">协作资源分配策略（分工参与度）</span>
         <span class="inactive-tag" id="strategyInactiveTag">单兵模式下暂不生效</span>
       </div>
+      <p class="row-sub">控制 Antigravity 与 Codex 的分工比例与参与度。</p>
       <div class="strategy-grid" id="strategyGroup">
         <button class="strategy-btn" data-strategy="balanced" type="button">
           <span class="strategy-name">⚖️ 均衡协作</span>
@@ -46,7 +48,7 @@
         </button>
         <button class="strategy-btn" data-strategy="quota_saver" type="button">
           <span class="strategy-name">🔋 省额度优先</span>
-          <span class="strategy-tip">大块编码、批量重构与测试优先外包给 Codex 分摊额度</span>
+          <span class="strategy-tip">侦察、编码、测试与文档闭环交给 Codex，Antigravity 轻调度验收</span>
         </button>
         <button class="strategy-btn" data-strategy="strict_review" type="button">
           <span class="strategy-name">🛡️ 强制互审</span>
@@ -64,6 +66,7 @@
 
       <div class="row-block">
         <span class="row-label">默认推理档位</span>
+        <p class="row-sub">仅影响 Codex 单次思考深度，不改变分工参与度</p>
         <div class="pill-group" id="effortGroup">
           <button class="pill-btn" data-effort="low" type="button">Low 极速</button>
           <button class="pill-btn" data-effort="medium" type="button">Medium 均衡</button>

@@ -1,13 +1,15 @@
 /**
- * Codex 双引擎协同（codex-orchestrator）Sidecar 控制面板后端 v1.1.0
+ * Codex 双引擎协同（codex-orchestrator）Sidecar 控制面板后端 v1.1.3
  */
 import { execFileSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   renameSync,
   statSync,
+  unlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { homedir } from 'node:os';
@@ -22,6 +24,20 @@ const STATE_FILE = join(CONFIG_DIR, 'codex-orchestrator-state.json');
 const RUNS_FILE = join(CONFIG_DIR, 'codex-orchestrator-runs.json');
 const MAX_LOG_BYTES = 65536;
 const MAX_RUNS_RETURN = 24;
+const CLI_HEALTH_TTL_MS = 15000;
+const staticFileCache = new Map();
+let cliHealthCache = null; // { ts, value }
+
+function readStaticCached(filePath) {
+  const st = statSync(filePath);
+  const hit = staticFileCache.get(filePath);
+  if (hit && hit.mtimeMs === st.mtimeMs && hit.size === st.size) {
+    return hit.content;
+  }
+  const content = readFileSync(filePath, 'utf-8');
+  staticFileCache.set(filePath, { mtimeMs: st.mtimeMs, size: st.size, content });
+  return content;
+}
 
 const STATIC = {
   '/styles.css': ['styles.css', 'text/css; charset=utf-8'],
@@ -30,7 +46,7 @@ const STATIC = {
 
 const DEFAULT_STATE = {
   enabled: true,
-  strategy: 'balanced',
+  strategy: 'quota_saver',
   reasoningEffort: 'medium',
   model: '',
   useWorktree: false,
@@ -48,8 +64,13 @@ function atomicWriteJson(filePath, payload) {
   ensureConfigDir();
   const suffix = Math.random().toString(36).slice(2, 9);
   const tmpFile = `${filePath}.tmp.${process.pid}.${Date.now()}.${suffix}`;
-  writeFileSync(tmpFile, JSON.stringify(payload, null, 2), 'utf-8');
-  renameSync(tmpFile, filePath);
+  try {
+    writeFileSync(tmpFile, JSON.stringify(payload, null, 2), 'utf-8');
+    renameSync(tmpFile, filePath);
+  } catch (err) {
+    try { unlinkSync(tmpFile); } catch { /* ignore cleanup failure */ }
+    throw err;
+  }
 }
 
 function sanitizeModel(raw) {
@@ -192,11 +213,36 @@ function findInPath(candidates) {
   return '';
 }
 
+function findCodexDesktopExe() {
+  const localAppData = process.env.LOCALAPPDATA || join(HOME, 'AppData', 'Local');
+  const binRoot = join(localAppData, 'OpenAI', 'Codex', 'bin');
+  if (!existsSync(binRoot)) return '';
+  try {
+    const candidates = [];
+    for (const entry of readdirSync(binRoot)) {
+      const exe = join(binRoot, entry, 'codex.exe');
+      if (existsSync(exe)) {
+        try {
+          const st = statSync(exe);
+          if (st.isFile()) candidates.push({ exe, mtimeMs: st.mtimeMs });
+        } catch {
+          // 忽略不可读项
+        }
+      }
+    }
+    candidates.sort((a, b) => b.mtimeMs - a.mtimeMs);
+    return candidates[0]?.exe || '';
+  } catch {
+    return '';
+  }
+}
+
 function detectCliHealth() {
   const standaloneDir = join(HOME, '.local', 'bin', 'codex');
   const standaloneExe = join(standaloneDir, 'codex.exe');
   const standaloneHost = join(standaloneDir, 'codex-code-mode-host.exe');
   const sandboxExe = join(HOME, '.codex', '.sandbox-bin', 'codex.exe');
+  const desktopExe = findCodexDesktopExe();
   const appData = process.env.APPDATA || join(HOME, 'AppData', 'Roaming');
   const npmJs = join(appData, 'npm', 'node_modules', '@openai', 'codex', 'bin', 'codex.js');
   const npmMjs = join(appData, 'npm', 'node_modules', '@openai', 'codex', 'bin', 'codex.mjs');
@@ -215,6 +261,9 @@ function detectCliHealth() {
     cliReady = true;
   } else if (hasSandbox) {
     cliPath = sandboxExe;
+    cliReady = true;
+  } else if (desktopExe) {
+    cliPath = desktopExe;
     cliReady = true;
   } else if (existsSync(npmJs)) {
     cliPath = npmJs;
@@ -244,27 +293,46 @@ function detectCliHealth() {
   };
 }
 
+function detectCliHealthCached(force = false) {
+  const now = Date.now();
+  if (!force && cliHealthCache && now - cliHealthCache.ts < CLI_HEALTH_TTL_MS) {
+    return cliHealthCache.value;
+  }
+  const value = detectCliHealth();
+  cliHealthCache = { ts: now, value };
+  return value;
+}
+
 const app = new SidecarApp();
 
-app.page('/', () => readFileSync(join(__dirname, 'index.html'), 'utf-8'));
+app.page('/', () => new Response(readStaticCached(join(__dirname, 'index.html')), {
+  contentType: 'text/html; charset=utf-8',
+  headers: { 'Cache-Control': 'no-cache' },
+}));
 
 for (const [route, [file, type]] of Object.entries(STATIC)) {
   app.api(
     route,
-    () => new Response(readFileSync(join(__dirname, file), 'utf-8'), { contentType: type }),
+    () => new Response(readStaticCached(join(__dirname, file)), {
+      contentType: type,
+      headers: { 'Cache-Control': 'no-cache' },
+    }),
     'GET',
   );
 }
 
 app.api(
   '/api/state',
-  () => ({
-    ok: true,
-    now: new Date().toISOString(),
-    state: loadState(),
-    cli: detectCliHealth(),
-    runs: loadRuns(),
-  }),
+  (data) => {
+    const force = data?.force === '1' || data?.force === 'true';
+    return {
+      ok: true,
+      now: new Date().toISOString(),
+      state: loadState(),
+      cli: detectCliHealthCached(force),
+      runs: loadRuns(),
+    };
+  },
   'GET',
 );
 
@@ -293,12 +361,19 @@ app.api(
       next.timeoutSeconds = Number(data.timeoutSeconds);
     }
 
-    const saved = saveState(next);
-    return {
-      ok: true,
-      state: saved,
-      cli: detectCliHealth(),
-    };
+    try {
+      const saved = saveState(next);
+      return {
+        ok: true,
+        state: saved,
+        cli: detectCliHealthCached(true),
+      };
+    } catch (err) {
+      return new Response(
+        JSON.stringify({ ok: false, error: `保存状态失败：${err?.message || '未知错误'}` }),
+        { status: 500, contentType: 'application/json' },
+      );
+    }
   },
   'POST',
 );
@@ -372,8 +447,15 @@ app.api(
 app.api(
   '/api/runs/clear',
   () => {
-    atomicWriteJson(RUNS_FILE, []);
-    return { ok: true, runs: [] };
+    try {
+      atomicWriteJson(RUNS_FILE, []);
+      return { ok: true, runs: [] };
+    } catch (err) {
+      return new Response(
+        JSON.stringify({ ok: false, error: `清空记录失败：${err?.message || '未知错误'}` }),
+        { status: 500, contentType: 'application/json' },
+      );
+    }
   },
   'POST',
 );

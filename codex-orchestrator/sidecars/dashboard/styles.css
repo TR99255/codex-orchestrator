@@ -1,17 +1,45 @@
-:root {
-  --bg: #0e1117;
-  --surface: #161b24;
-  --surface-hover: #1e2532;
-  --border: rgba(148, 163, 184, 0.16);
-  --text: #e2e8f0;
-  --muted: #94a3b8;
-  --accent: #38bdf8;
-  --accent-bg: rgba(56, 189, 248, 0.14);
-  --green: #10b981;
-  --green-bg: rgba(16, 185, 129, 0.16);
-  --red: #f43f5e;
-  --amber: #f59e0b;
-  --radius: 12px;
+/* Own the complete palette on body: host :root/inline variables cannot split foreground and background. */
+body {
+  color-scheme: dark;
+  --co-bg: #0e1117;
+  --co-surface: #161b24;
+  --co-surface-hover: #1e2532;
+  --co-border: rgba(148, 163, 184, 0.16);
+  --co-text: #e2e8f0;
+  --co-muted: #b8c5d6;
+  --co-on-accent: #e0f2fe;
+  --co-success-text: #34d399;
+  --co-info-text: #7dd3fc;
+  --co-error-text: #fda4af;
+  --co-warning-text: #fde68a;
+  --co-accent: #38bdf8;
+  --co-accent-bg: rgba(56, 189, 248, 0.14);
+  --co-green: #10b981;
+  --co-green-bg: rgba(16, 185, 129, 0.16);
+  --co-red: #f43f5e;
+  --co-amber: #f59e0b;
+  --co-radius: 12px;
+}
+
+/* Keep foreground/background paired when the OS prefers a light theme. */
+@media (prefers-color-scheme: light) {
+  body {
+    color-scheme: light;
+    --co-bg: #f1f5f9;
+    --co-surface: #ffffff;
+    --co-surface-hover: #e2e8f0;
+    --co-border: rgba(51, 65, 85, 0.25);
+    --co-text: #172033;
+    --co-muted: #475569;
+    --co-accent: #0369a1;
+    --co-accent-bg: rgba(3, 105, 161, 0.10);
+    --co-on-accent: #075985;
+    --co-success-text: #047857;
+    --co-info-text: #075985;
+    --co-error-text: #9f1239;
+    --co-warning-text: #78350f;
+    --co-amber: #92400e;
+  }
 }
 
 * {
@@ -21,17 +49,18 @@
 }
 
 body {
-  background: var(--bg);
-  color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+  background: var(--co-bg) !important;
+  color: var(--co-text) !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif !important;
   font-size: 13px;
   line-height: 1.45;
-  padding: 12px;
+  padding: 0 !important;
 }
 
 .container {
   max-width: 524px;
   margin: 0 auto;
+  padding: 12px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -54,13 +83,13 @@ body {
   width: 11px;
   height: 11px;
   border-radius: 50%;
-  background: var(--muted);
+  background: var(--co-muted);
   transition: all 0.25s ease;
   flex-shrink: 0;
 }
 
 .logo-dot.active {
-  background: var(--green);
+  background: var(--co-green);
   box-shadow: 0 0 10px rgba(16, 185, 129, 0.75);
 }
 
@@ -72,13 +101,13 @@ h1 {
 
 .subtitle {
   font-size: 11px;
-  color: var(--muted);
+  color: var(--co-muted);
 }
 
 .icon-btn {
-  background: var(--surface);
-  color: var(--text);
-  border: 1px solid var(--border);
+  background: var(--co-surface);
+  color: var(--co-text);
+  border: 1px solid var(--co-border);
   border-radius: 8px;
   width: 28px;
   height: 28px;
@@ -88,13 +117,13 @@ h1 {
 }
 
 .icon-btn:hover {
-  background: var(--surface-hover);
+  background: var(--co-surface-hover);
 }
 
 .card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  background: var(--co-surface);
+  border: 1px solid var(--co-border);
+  border-radius: var(--co-radius);
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -107,7 +136,7 @@ h1 {
 
 .hero-card.active {
   border-color: rgba(16, 185, 129, 0.45);
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(56, 189, 248, 0.06) 60%, var(--surface));
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(56, 189, 248, 0.06) 60%, var(--co-surface));
 }
 
 .hero-top {
@@ -119,7 +148,7 @@ h1 {
 
 .hero-label {
   font-size: 11px;
-  color: var(--muted);
+  color: var(--co-muted);
   text-transform: uppercase;
   letter-spacing: 0.4px;
 }
@@ -131,19 +160,19 @@ h1 {
 }
 
 .hero-card.active .hero-status {
-  color: #34d399;
+  color: var(--co-success-text);
 }
 
 .hero-desc {
   font-size: 12px;
-  color: var(--muted);
+  color: var(--co-muted);
 }
 
 .toggle-switch {
   width: 52px;
   height: 28px;
   border-radius: 999px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--co-border);
   background: #273041;
   position: relative;
   cursor: pointer;
@@ -157,7 +186,7 @@ h1 {
 }
 
 .toggle-switch.on {
-  background: var(--green);
+  background: var(--co-green);
   border-color: rgba(52, 211, 153, 0.7);
 }
 
@@ -195,7 +224,7 @@ h1 {
 .section-title {
   font-size: 12px;
   font-weight: 600;
-  color: var(--text);
+  color: var(--co-text);
 }
 
 .strategy-grid {
@@ -207,10 +236,10 @@ h1 {
 .strategy-btn {
   text-align: left;
   background: rgba(255, 255, 255, 0.02);
-  border: 1px solid var(--border);
+  border: 1px solid var(--co-border);
   border-radius: 9px;
   padding: 9px 10px;
-  color: var(--text);
+  color: var(--co-text);
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -219,12 +248,12 @@ h1 {
 }
 
 .strategy-btn:hover {
-  background: var(--surface-hover);
+  background: var(--co-surface-hover);
 }
 
 .strategy-btn.active {
-  border-color: var(--accent);
-  background: var(--accent-bg);
+  border-color: var(--co-accent);
+  background: var(--co-accent-bg);
 }
 
 .strategy-name {
@@ -234,7 +263,7 @@ h1 {
 
 .strategy-tip {
   font-size: 11px;
-  color: var(--muted);
+  color: var(--co-muted);
 }
 
 .row-block {
@@ -249,7 +278,7 @@ h1 {
   justify-content: space-between;
   gap: 10px;
   padding-top: 4px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--co-border);
 }
 
 .row-label {
@@ -259,7 +288,7 @@ h1 {
 
 .row-sub {
   font-size: 11px;
-  color: var(--muted);
+  color: var(--co-muted);
 }
 
 .pill-group {
@@ -270,24 +299,24 @@ h1 {
 
 .pill-btn {
   background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--border);
+  border: 1px solid var(--co-border);
   border-radius: 8px;
   padding: 6px 8px;
-  color: var(--muted);
+  color: var(--co-text);
   font-size: 12px;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .pill-btn:hover {
-  background: var(--surface-hover);
-  color: var(--text);
+  background: var(--co-surface-hover);
+  color: var(--co-text);
 }
 
 .pill-btn.active {
-  border-color: var(--accent);
-  background: var(--accent-bg);
-  color: #e0f2fe;
+  border-color: var(--co-accent);
+  background: var(--co-accent-bg);
+  color: var(--co-on-accent);
   font-weight: 600;
 }
 
@@ -302,7 +331,7 @@ h1 {
   align-items: center;
   gap: 6px;
   background: rgba(255, 255, 255, 0.02);
-  border: 1px solid var(--border);
+  border: 1px solid var(--co-border);
   border-radius: 8px;
   padding: 6px 8px;
   font-size: 11px;
@@ -312,34 +341,34 @@ h1 {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--muted);
+  background: var(--co-muted);
   flex-shrink: 0;
 }
 
 .dot.ok {
-  background: var(--green);
+  background: var(--co-green);
 }
 
 .dot.err {
-  background: var(--red);
+  background: var(--co-red);
 }
 
 .path-note {
   font-size: 11px;
-  color: var(--muted);
+  color: var(--co-muted);
   word-break: break-all;
 }
 
 .text-btn {
   background: transparent;
   border: none;
-  color: var(--muted);
+  color: var(--co-muted);
   font-size: 11px;
   cursor: pointer;
 }
 
 .text-btn:hover {
-  color: var(--text);
+  color: var(--co-text);
 }
 
 .runs-list {
@@ -351,7 +380,7 @@ h1 {
 }
 
 .run-item {
-  border: 1px solid var(--border);
+  border: 1px solid var(--co-border);
   border-radius: 8px;
   padding: 8px;
   background: rgba(255, 255, 255, 0.02);
@@ -382,35 +411,35 @@ h1 {
 }
 
 .badge.mode {
-  background: var(--accent-bg);
-  color: #7dd3fc;
+  background: var(--co-accent-bg);
+  color: var(--co-info-text);
 }
 
 .badge.ok {
-  background: var(--green-bg);
-  color: #34d399;
+  background: var(--co-green-bg);
+  color: var(--co-success-text);
 }
 
 .badge.fail {
   background: rgba(244, 63, 94, 0.16);
-  color: #fb7185;
+  color: var(--co-error-text);
 }
 
 .run-meta {
   font-size: 11px;
-  color: var(--muted);
+  color: var(--co-muted);
 }
 
 .run-preview {
   font-size: 11px;
-  color: var(--text);
+  color: var(--co-text);
   opacity: 0.88;
   word-break: break-word;
 }
 
 .empty-tip {
   font-size: 12px;
-  color: var(--muted);
+  color: var(--co-muted);
   text-align: center;
   padding: 12px 6px;
 }
@@ -441,14 +470,15 @@ h1 {
 }
 
 .card.dimmed {
-  opacity: 0.58;
+  /* Disabled state is conveyed by the tag; keep text at full contrast. */
+  opacity: 1;
   transition: opacity 0.2s ease;
 }
 
 .inactive-tag {
   display: none;
   font-size: 10px;
-  color: var(--amber);
+  color: var(--co-amber);
   background: rgba(245, 158, 11, 0.14);
   padding: 2px 7px;
   border-radius: 999px;
@@ -468,13 +498,13 @@ h1 {
   border-radius: 8px;
   background: rgba(245, 158, 11, 0.12);
   border: 1px solid rgba(245, 158, 11, 0.32);
-  color: #fde68a;
+  color: var(--co-warning-text);
   font-size: 11px;
 }
 
 .warn-action {
   background: rgba(245, 158, 11, 0.22);
-  color: #fef3c7;
+  color: var(--co-warning-text);
   border: 1px solid rgba(245, 158, 11, 0.45);
   border-radius: 6px;
   padding: 3px 8px;
@@ -495,7 +525,7 @@ h1 {
 
 .runs-summary {
   font-size: 11px;
-  color: var(--muted);
+  color: var(--co-muted);
 }
 
 .run-right {
@@ -507,22 +537,22 @@ h1 {
 
 .badge.effort {
   background: rgba(148, 163, 184, 0.14);
-  color: #cbd5e1;
+  color: var(--co-text);
 }
 
 .copy-path-btn {
   background: transparent;
-  border: 1px solid var(--border);
+  border: 1px solid var(--co-border);
   border-radius: 5px;
-  color: var(--muted);
+  color: var(--co-muted);
   font-size: 10px;
   padding: 1px 6px;
   cursor: pointer;
 }
 
 .copy-path-btn:hover {
-  color: var(--text);
-  border-color: var(--accent);
+  color: var(--co-text);
+  border-color: var(--co-accent);
 }
 
 .run-preview {
@@ -539,7 +569,7 @@ h1 {
 }
 
 .text-btn.danger-confirm {
-  color: #fb7185;
+  color: var(--co-error-text);
   font-weight: 600;
 }
 
@@ -569,22 +599,22 @@ h1 {
   flex: 1;
   min-width: 0;
   background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--border);
+  border: 1px solid var(--co-border);
   border-radius: 8px;
   padding: 6px 9px;
-  color: var(--text);
+  color: var(--co-text);
   font-size: 12px;
   outline: none;
   transition: border-color 0.15s ease;
 }
 
 .text-input:focus {
-  border-color: var(--accent);
+  border-color: var(--co-accent);
 }
 
 .mini-btn {
-  background: var(--accent-bg);
-  color: #e0f2fe;
+  background: var(--co-accent-bg);
+  color: var(--co-on-accent);
   border: 1px solid rgba(56, 189, 248, 0.45);
   border-radius: 8px;
   padding: 6px 11px;
@@ -599,7 +629,7 @@ h1 {
 
 .badge.running {
   background: rgba(56, 189, 248, 0.2);
-  color: #7dd3fc;
+  color: var(--co-info-text);
   animation: pulseBadge 1.5s ease-in-out infinite;
 }
 
@@ -610,12 +640,12 @@ h1 {
 
 .abort-btn {
   border-color: rgba(244, 63, 94, 0.45);
-  color: #fda4af;
+  color: var(--co-error-text);
 }
 
 .abort-btn:hover {
-  border-color: var(--red);
-  color: #fff1f2;
+  border-color: var(--co-red);
+  color: var(--co-error-text);
   background: rgba(244, 63, 94, 0.2);
 }
 
@@ -639,9 +669,9 @@ h1 {
   width: 100%;
   max-width: 496px;
   max-height: 82vh;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  background: var(--co-surface);
+  border: 1px solid var(--co-border);
+  border-radius: var(--co-radius);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -653,7 +683,7 @@ h1 {
   align-items: center;
   justify-content: space-between;
   padding: 10px 12px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--co-border);
 }
 
 .modal-title {
@@ -668,23 +698,23 @@ h1 {
   display: flex;
   gap: 6px;
   padding: 8px 12px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--co-border);
 }
 
 .tab-btn {
   background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--border);
+  border: 1px solid var(--co-border);
   border-radius: 6px;
-  color: var(--muted);
+  color: var(--co-muted);
   font-size: 11px;
   padding: 4px 10px;
   cursor: pointer;
 }
 
 .tab-btn.active {
-  border-color: var(--accent);
-  background: var(--accent-bg);
-  color: #e0f2fe;
+  border-color: var(--co-accent);
+  background: var(--co-accent-bg);
+  color: var(--co-on-accent);
 }
 
 .modal-body {
@@ -693,7 +723,7 @@ h1 {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11px;
   line-height: 1.5;
-  color: var(--text);
+  color: var(--co-text);
   white-space: pre-wrap;
   word-break: break-word;
   overflow-y: auto;

@@ -13,6 +13,33 @@ let clearConfirmArmed = false;
 let isRefreshing = false;
 let activeLogData = null;
 let activeLogTab = 'output';
+const expandedRunIds = new Set();
+const FETCH_TIMEOUT_MS = 5000;
+const STATE_CACHE_KEY = 'co_last_state_v1';
+
+const apiFetch = (url, opts = {}) => {
+  const f = window.sidecar?.fetch ? window.sidecar.fetch.bind(window.sidecar) : fetch;
+  if (opts.signal) return f(url, opts);
+  const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+  const tid = ctrl ? setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS) : null;
+  const reqOpts = ctrl ? { ...opts, signal: ctrl.signal } : opts;
+  return Promise.resolve(f(url, reqOpts)).finally(() => {
+    if (tid) clearTimeout(tid);
+  });
+};
+
+function hydrateFromCache() {
+  try {
+    const raw = localStorage.getItem(STATE_CACHE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (data?.state) renderState(data.state);
+    if (data?.cli) renderCli(data.cli);
+    if (data?.runs) renderRuns(data.runs);
+  } catch {
+    // ignore corrupt cache
+  }
+}
 
 function showToast(msg) {
   const el = document.getElementById('toast');
@@ -152,6 +179,11 @@ function renderRuns(runs) {
   }
   if (clearBtn) clearBtn.style.display = '';
 
+  const liveIds = new Set(runs.map((r) => r && r.id).filter(Boolean));
+  for (const id of expandedRunIds) {
+    if (!liveIds.has(id)) expandedRunIds.delete(id);
+  }
+
   listEl.innerHTML = runs
     .map((r) => {
       const isRunning = r.status === 'running';
@@ -199,7 +231,7 @@ function renderRuns(runs) {
               ${actionBtns}
             </div>
           </div>
-          ${r.preview ? `<div class="run-preview" title="点击展开或收起">${escapeHtml(r.preview)}</div>` : ''}
+          ${r.preview ? `<div class="run-preview ${expandedRunIds.has(r.id) ? 'expanded' : ''}" data-preview-id="${escapeHtml(r.id)}" title="点击展开或收起">${escapeHtml(r.preview)}</div>` : ''}
         </div>
       `;
     })
@@ -232,7 +264,7 @@ async function openLogModal(runId) {
   modal.classList.remove('hidden');
 
   try {
-    const res = await fetch('/api/runs/log', {
+    const res = await apiFetch('/api/runs/log', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id: runId }),
@@ -260,14 +292,16 @@ async function fetchAll(manual = false) {
   const refreshBtn = document.getElementById('refreshBtn');
   if (manual && refreshBtn) refreshBtn.classList.add('spinning');
   try {
-    const res = await fetch('/api/state', { cache: 'no-store' });
+    const url = manual ? '/api/state?force=1' : '/api/state';
+    const res = await apiFetch(url, { cache: 'no-store' });
     const data = await res.json();
     if (data?.state) renderState(data.state);
     if (data?.cli) renderCli(data.cli);
     if (data?.runs) renderRuns(data.runs);
+    try { localStorage.setItem(STATE_CACHE_KEY, JSON.stringify(data)); } catch {}
     if (manual) showToast('状态已刷新');
-  } catch {
-    if (manual) showToast('读取状态失败');
+  } catch (err) {
+    if (manual) showToast(err?.name === 'AbortError' ? '读取状态超时' : '读取状态失败');
   } finally {
     isRefreshing = false;
     if (refreshBtn) refreshBtn.classList.remove('spinning');
@@ -276,12 +310,16 @@ async function fetchAll(manual = false) {
 
 async function patchState(patch, toastMsg) {
   try {
-    const res = await fetch('/api/state', {
+    const res = await apiFetch('/api/state', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => null);
+    if (!res.ok || data?.ok === false) {
+      showToast(data?.error || `保存配置失败（HTTP ${res.status}）`);
+      return;
+    }
     if (data?.state) renderState(data.state);
     if (data?.cli) renderCli(data.cli);
     if (toastMsg) showToast(toastMsg);
@@ -347,7 +385,7 @@ document.getElementById('runsList').addEventListener('click', async (e) => {
     const id = abortBtn.dataset.abortId;
     if (id) {
       try {
-        const res = await fetch('/api/runs/abort', {
+        const res = await apiFetch('/api/runs/abort', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ id }),
@@ -389,7 +427,12 @@ document.getElementById('runsList').addEventListener('click', async (e) => {
 
   const previewEl = e.target.closest('.run-preview');
   if (previewEl) {
-    previewEl.classList.toggle('expanded');
+    const pid = previewEl.dataset.previewId;
+    const expanded = previewEl.classList.toggle('expanded');
+    if (pid) {
+      if (expanded) expandedRunIds.add(pid);
+      else expandedRunIds.delete(pid);
+    }
   }
 });
 
@@ -421,12 +464,13 @@ document.getElementById('clearRunsBtn').addEventListener('click', async () => {
   }
   resetClearConfirm();
   try {
-    const res = await fetch('/api/runs/clear', { method: 'POST' });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const res = await apiFetch('/api/runs/clear', { method: 'POST' });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || data?.ok === false) throw new Error(data?.error || `HTTP ${res.status}`);
     renderRuns([]);
     showToast('已清空调度记录');
-  } catch {
-    showToast('清空失败');
+  } catch (err) {
+    showToast(err?.message ? `清空失败：${err.message}` : '清空失败');
   }
 });
 
@@ -434,5 +478,6 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) fetchAll(false);
 });
 
+hydrateFromCache();
 fetchAll(false);
 setInterval(() => fetchAll(false), 7800);
