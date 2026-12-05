@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  Antigravity -> Codex CLI 双引擎调度脚本 (dispatch_codex.ps1) v1.1.0
+  Antigravity -> Codex CLI 双引擎调度脚本 (dispatch_codex.ps1) v1.1.1
 .DESCRIPTION
   由 Antigravity 主导调用本机 Codex CLI（非交互模式 codex exec），
   自动读取侧边栏开关面板配置（~/.gemini/config/codex-orchestrator-state.json），
@@ -32,6 +32,8 @@ param(
   [switch]$UseWorktree,
 
   [switch]$PersistSession,
+
+  [switch]$Ephemeral,
 
   [switch]$NoSkipGitCheck,
 
@@ -68,6 +70,12 @@ if ([string]::IsNullOrWhiteSpace($Model)) {
     $Model = ([string]$panelState.model).Trim()
   }
 }
+if (-not [string]::IsNullOrWhiteSpace($Model)) {
+  $Model = $Model.Trim()
+  if ($Model.Length -gt 80 -or $Model -notmatch '^[a-zA-Z0-9._:/-]+$') {
+    throw "无效的模型名称格式: $Model"
+  }
+}
 
 if (-not $PSBoundParameters.ContainsKey("UseWorktree") -and $panelState -and $panelState.useWorktree -eq $true -and $Mode -eq "implement") {
   $UseWorktree = $true
@@ -90,6 +98,15 @@ function Resolve-CodexLaunch {
   $sandboxBin = Join-Path $env:USERPROFILE ".codex\.sandbox-bin\codex.exe"
   if (Test-Path $sandboxBin) {
     return @{ Kind = "exe"; File = $sandboxBin; PrefixArgs = @() }
+  }
+
+  $desktopBinRoot = Join-Path $env:LOCALAPPDATA "OpenAI\Codex\bin"
+  if (Test-Path $desktopBinRoot) {
+    $desktopExe = Get-ChildItem -Path $desktopBinRoot -Filter "codex.exe" -Recurse -File -ErrorAction SilentlyContinue |
+      Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if ($desktopExe -and (Test-Path $desktopExe.FullName)) {
+      return @{ Kind = "exe"; File = $desktopExe.FullName; PrefixArgs = @() }
+    }
   }
 
   # 优先尝试定位 npm 全局安装的实际 JS 入口，直接用 node.exe 启动，规避 cmd /c 命令注入与 .ps1 无法启动问题
@@ -262,6 +279,20 @@ function Prune-OldLogs([string]$TargetDir, [int]$MaxFiles = 64) {
   } catch {}
 }
 
+function Test-RunAborted([string]$TargetRunId) {
+  if ([string]::IsNullOrWhiteSpace($TargetRunId) -or -not (Test-Path $runsFile)) { return $false }
+  try {
+    $raw = Get-Content -Path $runsFile -Raw -Encoding UTF8
+    if ([string]::IsNullOrWhiteSpace($raw)) { return $false }
+    $parsed = $raw.TrimStart([char]0xFEFF) | ConvertFrom-Json
+    $items = if ($parsed -is [System.Array]) { @($parsed) } elseif ($parsed) { @($parsed) } else { @() }
+    $hit = $items | Where-Object { $_.id -eq $TargetRunId } | Select-Object -First 1
+    return ($null -ne $hit -and $hit.status -eq "aborted")
+  } catch {
+    return $false
+  }
+}
+
 function Upsert-RunHistory($entry) {
   $mutex = $null
   $acquired = $false
@@ -309,8 +340,13 @@ function Upsert-RunHistory($entry) {
     }
     $jsonOut = ConvertTo-Json -InputObject @($updated) -Depth 6
     $tmpFile = "${runsFile}.tmp.${PID}.$([System.Guid]::NewGuid().ToString('N').Substring(0,8))"
-    [System.IO.File]::WriteAllText($tmpFile, $jsonOut, [System.Text.UTF8Encoding]::new($false))
-    Move-Item -Path $tmpFile -Destination $runsFile -Force
+    try {
+      [System.IO.File]::WriteAllText($tmpFile, $jsonOut, [System.Text.UTF8Encoding]::new($false))
+      Move-Item -Path $tmpFile -Destination $runsFile -Force
+    } catch {
+      if (Test-Path $tmpFile) { Remove-Item -Path $tmpFile -Force -ErrorAction SilentlyContinue }
+      throw
+    }
   } catch {} finally {
     if ($acquired -and $mutex) {
       try { $mutex.ReleaseMutex() } catch {}
@@ -414,7 +450,7 @@ if (-not [string]::IsNullOrWhiteSpace($ReasoningEffort)) {
 if (-not $NoSkipGitCheck -and -not $UseWorktree) {
   $argsList += "--skip-git-repo-check"
 }
-if (-not $PersistSession) {
+if ($Ephemeral -and -not $PersistSession) {
   $argsList += "--ephemeral"
 }
 if ($UseWorktree) {
@@ -572,6 +608,12 @@ try {
   }
 
   if ($exitCode -eq 0) { break }
+  if (Test-RunAborted $runId) {
+    $runStatus = "aborted"
+    $exitCode = 130
+    $outputPreview = "已从侧边栏手动中止"
+    break
+  }
 
   $canRetry = ($attempt -lt $maxAttempts) -and (-not (Test-Path $OutputFile)) -and (Test-RetryableNetworkError $stderrText) -and (($TimeoutSeconds - $sw.Elapsed.TotalSeconds) -gt 20)
   if ($canRetry) {
@@ -606,6 +648,12 @@ try {
       try { $errSource = Get-Content -Path $stderrLog -Raw -Encoding UTF8 } catch {}
     }
     $outputPreview = Format-StderrSummary $errSource
+  }
+
+  if ($runStatus -ne "aborted" -and (Test-RunAborted $runId)) {
+    $runStatus = "aborted"
+    $exitCode = 130
+    $outputPreview = "已从侧边栏手动中止"
   }
 
   Upsert-RunHistory ([ordered]@{
