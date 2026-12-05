@@ -1,0 +1,21 @@
+{
+  "command": "node",
+  "args": ["main.mjs"],
+  "restart_policy": "always",
+  "display_name": "Codex 双引擎协同",
+  "description": "一键开启或关闭 Antigravity + Codex 双引擎协同模式，切换协作策略与推理档位，并实时查看 Codex 调度记录与本机 CLI 状态。",
+  "has_web_ui": true,
+  "agent_permissions": {
+    "allows_user_interactions": false
+  },
+  "ui_config": {
+    "display_name": "Codex 双引擎协同",
+    "views": [
+      {
+        "path": "/",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
+        "title": "Codex 双引擎协同"
+      }
+    ]
+  }
+}

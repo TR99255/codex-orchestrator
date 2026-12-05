@@ -1,0 +1,6 @@
+{
+  "name": "codex-orchestrator-dashboard",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Antigravity + Codex Dual-Engine Orchestrator control panel sidecar"
+}

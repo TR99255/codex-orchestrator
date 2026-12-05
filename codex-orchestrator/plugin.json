@@ -1,0 +1,12 @@
+{
+  "name": "codex-orchestrator",
+  "displayName": "Codex 双引擎协同",
+  "version": "1.1.0",
+  "description": "在侧边栏提供一键开关与策略控制面板，开启后由 Antigravity 主导架构与验收、自动调度本机 Codex CLI 执行模块编码与独立 Code Review。",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "开启双引擎模式，由你主导并分配任务给 Codex 推进当前项目",
+    "让 Codex 对当前项目的核心代码做一次独立 Code Review",
+    "查看最近一次 Codex 协同任务的执行记录与状态"
+  ]
+}

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Codex 双引擎协同</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="title-wrap">
+        <div class="logo-dot" id="headerDot"></div>
+        <div>
+          <h1>Codex 双引擎协同</h1>
+          <p class="subtitle">Antigravity 主导规划与验收 · Codex 专职执行与评审</p>
+        </div>
+      </div>
+      <button class="icon-btn" id="refreshBtn" title="刷新状态">↻</button>
+    </header>
+
+    <!-- 主开关卡片 -->
+    <section class="card hero-card" id="heroCard">
+      <div class="hero-top">
+        <div>
+          <div class="hero-label">双引擎自动协同模式</div>
+          <div class="hero-status" id="statusText">加载中...</div>
+        </div>
+        <button class="toggle-switch" id="masterToggle" type="button" role="switch" aria-checked="false" aria-label="开启或关闭双引擎协同模式">
+          <span class="toggle-thumb"></span>
+        </button>
+      </div>
+      <p class="hero-desc" id="statusDesc">开启后，Antigravity 在中大型开发任务中自动拆分子模块并派发给本机 Codex CLI 执行或互审。</p>
+    </section>
+
+    <!-- 协作策略 -->
+    <section class="card" id="strategyCard">
+      <div class="section-header">
+        <span class="section-title">协作资源分配策略</span>
+        <span class="inactive-tag" id="strategyInactiveTag">单兵模式下暂不生效</span>
+      </div>
+      <div class="strategy-grid" id="strategyGroup">
+        <button class="strategy-btn" data-strategy="balanced" type="button">
+          <span class="strategy-name">⚖️ 均衡协作</span>
+          <span class="strategy-tip">架构/UI/收口归 Antigravity，独立模块与评审派给 Codex</span>
+        </button>
+        <button class="strategy-btn" data-strategy="quota_saver" type="button">
+          <span class="strategy-name">🔋 省额度优先</span>
+          <span class="strategy-tip">大块编码、批量重构与测试优先外包给 Codex 分摊额度</span>
+        </button>
+        <button class="strategy-btn" data-strategy="strict_review" type="button">
+          <span class="strategy-name">🛡️ 强制互审</span>
+          <span class="strategy-tip">每完成实质代码改动，自动派 Codex 做独立 Code Review</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 推理档位 & 高级选项 -->
+    <section class="card" id="paramsCard">
+      <div class="section-header">
+        <span class="section-title">Codex 执行参数</span>
+        <span class="inactive-tag" id="paramsInactiveTag">单兵模式下暂不生效</span>
+      </div>
+
+      <div class="row-block">
+        <span class="row-label">默认推理档位</span>
+        <div class="pill-group" id="effortGroup">
+          <button class="pill-btn" data-effort="low" type="button">Low 极速</button>
+          <button class="pill-btn" data-effort="medium" type="button">Medium 均衡</button>
+          <button class="pill-btn" data-effort="high" type="button">High 深度</button>
+        </div>
+        <div class="warn-banner hidden" id="quotaHighWarn">
+          <span>「省额度优先」搭配 High 深度会加快 Codex 自身额度消耗，日常建议用 Medium。</span>
+          <button class="warn-action" id="quickEffortMediumBtn" type="button">切回 Medium</button>
+        </div>
+      </div>
+
+      <div class="row-block">
+        <span class="row-label">单次任务超时</span>
+        <div class="pill-group" id="timeoutGroup">
+          <button class="pill-btn" data-timeout="180" type="button">3 分钟</button>
+          <button class="pill-btn" data-timeout="300" type="button">5 分钟</button>
+          <button class="pill-btn" data-timeout="600" type="button">10 分钟</button>
+        </div>
+        <div class="warn-banner hidden" id="highTimeoutWarn">
+          <span>High 深度推理耗时较长，建议将超时设为 10 分钟或切回 Medium。</span>
+          <button class="warn-action" id="quickTimeout600Btn" type="button">设为 10 分钟</button>
+        </div>
+      </div>
+
+      <div class="row-block">
+        <span class="row-label">默认模型（可选，留空跟随 CLI 默认）</span>
+        <div class="model-row">
+          <input class="text-input" id="modelInput" type="text" placeholder="例如 gpt-5.3-codex（留空默认）" maxlength="80" />
+          <button class="mini-btn" id="saveModelBtn" type="button">保存</button>
+        </div>
+      </div>
+
+      <div class="row-inline">
+        <div>
+          <div class="row-label">Git Worktree 隔离</div>
+          <div class="row-sub">并行写代码时自动在独立分支工作树执行（非 Git 目录自动降级）</div>
+        </div>
+        <button class="toggle-switch small" id="worktreeToggle" type="button" role="switch" aria-checked="false" aria-label="切换 Git Worktree 隔离">
+          <span class="toggle-thumb"></span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 本机环境状态 -->
+    <section class="card">
+      <div class="section-title">本机 Codex CLI 就绪检查</div>
+      <div class="health-grid" id="healthGrid">
+        <div class="health-item"><span class="dot" id="dotCli"></span><span>codex.exe</span></div>
+        <div class="health-item"><span class="dot" id="dotHost"></span><span>code-mode-host</span></div>
+        <div class="health-item" id="authHealthItem"><span class="dot" id="dotAuth"></span><span>Codex 登录态</span></div>
+      </div>
+      <div class="path-note" id="cliPathNote">检测中...</div>
+    </section>
+
+    <!-- 最近调度记录 -->
+    <section class="card">
+      <div class="section-header">
+        <div class="runs-title-wrap">
+          <span class="section-title">最近 Codex 调度记录</span>
+          <span class="runs-summary" id="runsSummary"></span>
+        </div>
+        <button class="text-btn" id="clearRunsBtn" type="button">清空</button>
+      </div>
+      <div class="runs-list" id="runsList">
+        <div class="empty-tip">暂无调度记录。开启开关后派发任务给 Codex 将在此实时显示。</div>
+      </div>
+    </section>
+
+    <!-- 报告查看器弹窗 -->
+    <div class="modal-backdrop hidden" id="logModal">
+      <div class="modal-card">
+        <div class="modal-header">
+          <span class="modal-title" id="logModalTitle">调度报告</span>
+          <button class="icon-btn" id="closeLogModalBtn" type="button" title="关闭">✕</button>
+        </div>
+        <div class="modal-tabs">
+          <button class="tab-btn active" data-tab="output" type="button">输出报告</button>
+          <button class="tab-btn" data-tab="stderr" type="button">错误日志 (stderr)</button>
+        </div>
+        <pre class="modal-body" id="logModalBody">加载中...</pre>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
